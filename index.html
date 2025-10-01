@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FoodExpress — Demo (Selenium Test Playground)</title>
+  <style>
+    :root{--accent:#ff6b6b;--muted:#666;--bg:#f7f8fb}
+    *{box-sizing:border-box;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif}
+    body{margin:0;background:var(--bg);color:#111}
+    header{background:white;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 6px rgba(0,0,0,0.06)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:42px;height:42px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#ff9a9a);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    .controls{display:flex;gap:10px;align-items:center}
+    .btn{background:var(--accent);color:white;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+    .btn.secondary{background:white;color:var(--accent);border:1px solid #eee}
+    main{padding:20px;max-width:980px;margin:20px auto}
+    .card{background:white;padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(12,12,12,0.04);margin-bottom:12px}
+    .flex{display:flex;gap:12px}
+    .col{flex:1}
+    .sidebar{width:260px}
+    input,select,button{font-size:14px}
+    .hidden{display:none}
+    .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+    .rest{padding:12px;border-radius:10px;border:1px solid #eee}
+    .rest h4{margin:0 0 6px}
+    .menu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .menu .item{padding:10px;border-radius:8px;border:1px dashed #eee}
+    .cart-list{list-style:none;padding:0;margin:0}
+    .cart-list li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f1f1}
+    .muted{color:var(--muted)}
+    .center{text-align:center}
+    footer{max-width:980px;margin:24px auto;text-align:center;color:var(--muted)}
+    /* responsive */
+    @media (max-width:760px){.flex{flex-direction:column}.sidebar{width:100%}}
+    /* utility */
+    .pill{background:#f3f3ff;padding:6px 10px;border-radius:999px;color:#333}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">FE</div>
+      <div>
+        <div style="font-weight:700">FoodExpress (Demo)</div>
+        <div style="font-size:12px;color:var(--muted)">Selenium test playground — do not use in production</div>
+      </div>
+    </div>
+    <div class="controls" id="navControls">
+      <div class="muted" id="greeting">Not logged in</div>
+      <button class="btn secondary" id="btnLogin">Login</button>
+      <button class="btn" id="btnLogout" style="display:none">Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Views (SPA) -->
+    <div id="viewLogin" class="card">
+      <h3>Login</h3>
+      <p class="muted">Use any email to sign in. For testing, use <strong>test@food.com</strong> / <strong>pass123</strong></p>
+      <div style="display:flex;gap:8px;max-width:520px">
+        <input id="email" placeholder="Email" />
+        <input id="password" placeholder="Password" type="password" />
+        <button class="btn" id="loginSubmit">Login</button>
+      </div>
+      <div id="loginMsg" class="muted" style="margin-top:8px"></div>
+    </div>
+
+    <div id="viewMain" class="hidden">
+      <div class="flex">
+        <div class="col">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <h3 style="margin:0">Restaurants</h3>
+                <div class="muted">Find restaurants and open menus</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <input id="search" placeholder="Search restaurants" />
+                <button class="btn secondary" id="btnSearch">Search</button>
+              </div>
+            </div>
+            <div style="margin-top:12px" id="restList" class="list"></div>
+          </div>
+
+          <div id="menuArea" class="card hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <h3 id="menuTitle">Menu</h3>
+              <div class="muted" id="menuRestId">&nbsp;</div>
+            </div>
+            <div style="margin-top:12px" id="menuList" class="menu"></div>
+          </div>
+        </div>
+
+        <div class="sidebar">
+          <div class="card">
+            <h4>Cart</h4>
+            <ul class="cart-list" id="cartList"></ul>
+            <div style="display:flex;justify-content:space-between;padding-top:10px">
+              <div class="muted">Total</div>
+              <div id="cartTotal" style="font-weight:700">₹0</div>
+            </div>
+            <div style="margin-top:10px;display:flex;gap:8px">
+              <button class="btn" id="btnCheckout">Checkout</button>
+              <button class="btn secondary" id="btnClear">Clear</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <h4>Order Status</h4>
+            <div id="orderBox" class="muted">No active order</div>
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button class="btn secondary" id="btnViewOrder">View</button>
+              <button class="btn" id="btnCancelOrder" style="display:none">Cancel Order</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="viewCheckout" class="card hidden">
+      <h3>Checkout</h3>
+      <div style="max-width:540px">
+        <label>Delivery Address</label>
+        <input id="addr" placeholder="Enter address" style="width:100%" />
+        <label style="margin-top:8px;display:block">Payment Method</label>
+        <select id="payMethod" style="width:100%">
+          <option value="UPI">UPI</option>
+          <option value="COD">Cash on Delivery</option>
+        </select>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn" id="confirmPay">Confirm & Pay</button>
+          <button class="btn secondary" id="backToShop">Back</button>
+        </div>
+        <div id="checkoutMsg" class="muted" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div id="viewOrder" class="card hidden">
+      <h3>Order Details</h3>
+      <div id="orderDetails"></div>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="btn secondary" id="backToShop2">Back to Shop</button>
+        <button class="btn" id="cancelOnView" style="display:none">Cancel Order</button>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    Demo build for academic testing. Built for Selenium test assignment — Vibhav.
+  </footer>
+
+  <script>
+    // --- Demo data ---
+    const DB = {
+      restaurants: [
+        {id:'r1',name:'Pizza Palace',cuisine:'Italian',rating:4.5,menu:[{id:'m1',name:'Margherita',price:199},{id:'m2',name:'Pepperoni',price:249},{id:'m3',name:'Garlic Bread',price:79}]},
+        {id:'r2',name:'Curry Corner',cuisine:'Indian',rating:4.3,menu:[{id:'m4',name:'Butter Naan',price:49},{id:'m5',name:'Paneer Butter Masala',price:219},{id:'m6',name:'Samosa',price:39}]},
+        {id:'r3',name:'Sushi Station',cuisine:'Japanese',rating:4.2,menu:[{id:'m7',name:'California Roll',price:299},{id:'m8',name:'Miso Soup',price:99}]}]
+    }
+
+    // --- App state ---
+    let state = {user:null,cart:[],activeOrder:null}
+
+    // --- Helpers ---
+    const qs = s=>document.querySelector(s)
+    const qsa = s=>[...document.querySelectorAll(s)]
+    const fmt = n=>`₹${n}`
+    const randId = ()=> Math.random().toString(36).slice(2,9)
+
+    // --- UI wiring ---
+    const viewLogin = qs('#viewLogin'), viewMain = qs('#viewMain'), viewCheckout = qs('#viewCheckout'), viewOrder = qs('#viewOrder')
+    const btnLogin = qs('#btnLogin'), btnLogout = qs('#btnLogout'), loginSubmit = qs('#loginSubmit')
+    const greeting = qs('#greeting'), loginMsg = qs('#loginMsg')
+    const restList = qs('#restList'), menuArea = qs('#menuArea'), menuList = qs('#menuList'), menuTitle = qs('#menuTitle')
+    const cartList = qs('#cartList'), cartTotal = qs('#cartTotal')
+    const btnCheckout = qs('#btnCheckout'), btnClear = qs('#btnClear')
+    const btnViewOrder = qs('#btnViewOrder'), btnCancelOrder = qs('#btnCancelOrder')
+    const btnSearch = qs('#btnSearch'), searchInput = qs('#search')
+    const addr = qs('#addr'), payMethod = qs('#payMethod'), confirmPay = qs('#confirmPay'), backToShop = qs('#backToShop')
+    const orderBox = qs('#orderBox'), orderDetails = qs('#orderDetails'), cancelOnView = qs('#cancelOnView')
+
+    function show(view){[viewLogin,viewMain,viewCheckout,viewOrder].forEach(v=>v.classList.add('hidden'));view.classList.remove('hidden')}
+
+    function saveState(){localStorage.setItem('demo_state',JSON.stringify(state))}
+    function loadState(){const s=localStorage.getItem('demo_state');if(s) state=JSON.parse(s)}
+
+    function renderHeader(){ if(state.user){ greeting.textContent = `Hi, ${state.user.name}`; btnLogin.style.display='none'; btnLogout.style.display='inline-block' } else { greeting.textContent='Not logged in'; btnLogin.style.display='inline-block'; btnLogout.style.display='none' } }
+
+    function renderRestaurants(list=DB.restaurants){ restList.innerHTML=''; list.forEach(r=>{const el=document.createElement('div');el.className='rest card';el.innerHTML=`<h4>${r.name}</h4><div class='muted'>${r.cuisine} · ${r.rating} ★</div><div style='margin-top:8px'><button class='btn secondary openMenu' data-id='${r.id}'>Open Menu</button></div>`;restList.appendChild(el) }) }
+
+    function renderMenu(rid){ const r = DB.restaurants.find(x=>x.id===rid); if(!r) return; menuArea.classList.remove('hidden'); menuTitle.textContent = `${r.name} — Menu`; menuList.innerHTML=''; qs('#menuRestId').textContent = r.id; r.menu.forEach(it=>{const el=document.createElement('div');el.className='item';el.innerHTML=`<div><strong>${it.name}</strong><div class='muted'>${fmt(it.price)}</div></div><div style='margin-top:8px'><button class='btn addItem' data-id='${it.id}' data-name='${it.name}' data-price='${it.price}'>Add to Cart</button></div>`;menuList.appendChild(el) }) }
+
+    function updateCartUI(){ cartList.innerHTML=''; let total=0; state.cart.forEach((c,idx)=>{ total+=c.price*c.qty; const li=document.createElement('li'); li.innerHTML=`<div><strong>${c.name}</strong><div class='muted'>Qty: ${c.qty}</div></div><div><div>${fmt(c.price*c.qty)}</div><div style='margin-top:6px'><button class='btn secondary dec' data-idx='${idx}' aria-label='dec'>-</button><button class='btn secondary inc' data-idx='${idx}' aria-label='inc'>+</button></div></div>`; cartList.appendChild(li) }) ; cartTotal.textContent = fmt(total) }
+
+    function addToCart(id,name,price){ const found = state.cart.find(x=>x.id===id); if(found) found.qty+=1; else state.cart.push({id,name,price,qty:1}); updateCartUI(); saveState() }
+
+    function clearCart(){ state.cart=[]; updateCartUI(); saveState() }
+
+    function placeOrder(){ if(!state.cart.length) return alert('Cart empty'); if(!addr.value.trim()) return qs('#checkoutMsg').textContent='Please enter address'; // create order
+      const order = {id: 'ORD-'+randId().toUpperCase().slice(0,6),items:state.cart,amount:state.cart.reduce((s,i)=>s+i.price*i.qty,0),status:'Placed',address:addr.value,payment:payMethod.value,created:Date.now()}
+      state.activeOrder = order; state.cart = []; saveState(); updateCartUI(); renderOrderBox(); show(viewMain); alert('Order placed: '+order.id) }
+
+    function renderOrderBox(){ if(state.activeOrder){ orderBox.innerHTML = `<div>Order: <strong>${state.activeOrder.id}</strong></div><div class='muted'>Status: ${state.activeOrder.status}</div>`; btnCancelOrder.style.display='inline-block'; } else { orderBox.textContent='No active order'; btnCancelOrder.style.display='none' } }
+
+    function viewOrderDetails(){ if(!state.activeOrder) return alert('No active order'); orderDetails.innerHTML = `<div class='muted'>Order ID: ${state.activeOrder.id}</div><div style='margin-top:8px'><strong>Items:</strong><ul>${state.activeOrder.items.map(i=>`<li>${i.name} x${i.qty} — ${fmt(i.price*i.qty)}</li>`).join('')}</ul></div><div style='margin-top:8px'><strong>Total: ${fmt(state.activeOrder.amount)}</strong></div><div class='muted' style='margin-top:8px'>Status: ${state.activeOrder.status}</div>`; cancelOnView.style.display = state.activeOrder.status==='Placed' ? 'inline-block' : 'none'; show(viewOrder) }
+
+    function cancelOrder(){ if(!state.activeOrder) return; state.activeOrder.status='Cancelled'; saveState(); renderOrderBox(); alert('Order cancelled'); }
+
+    // --- Event listeners ---
+    btnLogin.addEventListener('click',()=>{ show(viewLogin) })
+    btnLogout.addEventListener('click',()=>{ state.user=null; saveState(); renderHeader(); show(viewLogin) })
+    loginSubmit.addEventListener('click',()=>{ const e=qs('#email').value.trim(); const p=qs('#password').value.trim(); if(!e||!p){ loginMsg.textContent='Enter credentials'; return } // simple demo auth
+      if(e==='test@food.com' && p==='pass123'){ state.user={name:'Test User',email:e}; loginMsg.textContent='Login successful'; saveState(); renderHeader(); show(viewMain); renderRestaurants(); } else { // still allow any email but show warning
+        state.user={name:e.split('@')[0],email:e}; loginMsg.textContent='Logged in as demo user'; saveState(); renderHeader(); show(viewMain); renderRestaurants(); } })
+
+    // search
+    btnSearch.addEventListener('click',()=>{ const q=searchInput.value.trim().toLowerCase(); const filtered = DB.restaurants.filter(r=>r.name.toLowerCase().includes(q)||r.cuisine.toLowerCase().includes(q)); renderRestaurants(filtered) })
+
+    // open menu
+    document.addEventListener('click',(e)=>{
+      if(e.target.classList.contains('openMenu')){ const id=e.target.dataset.id; renderMenu(id) }
+      if(e.target.classList.contains('addItem')){ addToCart(e.target.dataset.id,e.target.dataset.name,Number(e.target.dataset.price)) }
+      if(e.target.classList.contains('inc')){ const idx=Number(e.target.dataset.idx); state.cart[idx].qty+=1; updateCartUI(); saveState() }
+      if(e.target.classList.contains('dec')){ const idx=Number(e.target.dataset.idx); state.cart[idx].qty-=1; if(state.cart[idx].qty<=0) state.cart.splice(idx,1); updateCartUI(); saveState() }
+    })
+
+    btnClear.addEventListener('click',()=>{ if(confirm('Clear cart?')) clearCart() })
+    btnCheckout.addEventListener('click',()=>{ if(!state.cart.length) return alert('Cart empty'); show(viewCheckout) })
+
+    backToShop.addEventListener('click',()=>{ show(viewMain) })
+    confirmPay.addEventListener('click',()=>{ // simple validation
+      if(!addr.value.trim()){ qs('#checkoutMsg').textContent='Enter address'; return } placeOrder(); renderOrderBox(); })
+
+    btnViewOrder.addEventListener('click',()=>{ viewOrderDetails() })
+    btnCancelOrder.addEventListener('click',()=>{ if(confirm('Cancel active order?')) cancelOrder(); renderOrderBox(); })
+    cancelOnView.addEventListener('click',()=>{ if(confirm('Cancel order?')) cancelOrder(); show(viewMain) })
+
+    qs('#backToShop2').addEventListener('click',()=>{ show(viewMain) })
+
+    // --- simulate status progression for demo (will run in background) ---
+    function progressOrder(){ if(state.activeOrder && state.activeOrder.status==='Placed'){ setTimeout(()=>{ if(state.activeOrder) state.activeOrder.status='Preparing'; saveState(); renderOrderBox(); },4000); setTimeout(()=>{ if(state.activeOrder) state.activeOrder.status='On the way'; saveState(); renderOrderBox(); },9000); setTimeout(()=>{ if(state.activeOrder) state.activeOrder.status='Delivered'; saveState(); renderOrderBox(); },15000) } }
+
+    // load
+    loadState(); renderHeader(); renderRestaurants(); updateCartUI(); renderOrderBox();
+    // periodically progress state
+    setInterval(progressOrder,5000);
+
+    // helpful selectors for Selenium tests -> exposed on window for convenience
+    window.__TEST_HELPER = {
+      selectors:{
+        email:'#email',password:'#password',login:'#loginSubmit',search:'#search',searchBtn:'#btnSearch',openMenu:'.openMenu',addItem:'.addItem',cartList:'#cartList',checkout:'#btnCheckout',addr:'#addr',pay:'#payMethod',confirmPay:'#confirmPay',orderBox:'#orderBox',viewOrder:'#btnViewOrder',cancelOrder:'#btnCancelOrder',logout:'#btnLogout'
+      },
+      resetDemo:()=>{localStorage.removeItem('demo_state'); location.reload() }
+    }
+  </script>
+</body>
+</html>
